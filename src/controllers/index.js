@@ -2,7 +2,7 @@ module.exports.authController = require('./auth.controller');
 module.exports.userController = require('./user.controller');
 
 module.exports.customerController = require('./coustomer.controller');
-
+module.exports.renewalController = require('./renewal.controller');
 
 
 

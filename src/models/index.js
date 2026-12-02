@@ -10,3 +10,5 @@ module.exports.Support = require('./support.model');
 
 
 module.exports.Coustomer = require('./coustomer.model');
+module.exports.Renewal = require('./renewal.model');
+module.exports.ReminderLog = require("./reminderLog.model");

@@ -1,43 +1,57 @@
+
 const mongoose = require("mongoose");
 const app = require("./app");
 const config = require("./config/config");
 const logger = require("./config/logger");
+const { startExpiryReminderCron } = require("./utils/expiryReminder.cron");
 
 // My Local IP Address
 const myIp = process.env.BACKEND_IP;
 
 let server;
-mongoose.connect(config.mongoose.url, config.mongoose.options).then(() => {
-  logger.info("Connected to MongoDB");
-  server = app.listen(config.port, myIp, () => {
-    // logger.info(`Listening to port ${config.port}`);
-    logger.info(`Listening to ip http://${myIp}:${config.port}`);
+
+mongoose
+  .connect(config.mongoose.url, config.mongoose.options)
+  .then(() => {
+    logger.info("Connected to MongoDB");
+
+    // Start Express Server
+    server = app.listen(config.port, myIp, () => {
+      logger.info(`Listening to ip http://${myIp}:${config.port}`);
+    });
+
+    // Initialize Socket IO
+    const socketIo = require("socket.io");
+    const socketIO = require("./utils/socketIO");
+
+    const io = socketIo(server, {
+      cors: {
+        origin: "*",
+      },
+    });
+
+    socketIO(io);
+
+    global.io = io;
+
+    // Start Expiry Reminder Cron Job
+    startExpiryReminderCron();
+  })
+  .catch((error) => {
+    logger.error("MongoDB connection failed:", error);
+    process.exit(1);
   });
 
-  //initializing socket io
-  const socketIo = require("socket.io");
-  const socketIO = require("./utils/socketIO");
-  const io = socketIo(server, {
-    cors: {
-      origin: "*"
-    },
-  });
-
-  socketIO(io);
-
-  global.io = io;
-  server.listen(config.port, process.env.BACKEND_IP, () => {
-    // logger.info(`Socket IO listening to port ${config.port}`);
-  });
-});
-
+// Graceful Server Shutdown
 const exitHandler = () => {
   if (server) {
     server.close(() => {
       logger.info("Server closed");
+      mongoose.connection.close();
       process.exit(1);
     });
   } else {
+    mongoose.connection.close();
     process.exit(1);
   }
 };
@@ -52,7 +66,11 @@ process.on("unhandledRejection", unexpectedErrorHandler);
 
 process.on("SIGTERM", () => {
   logger.info("SIGTERM received");
+
   if (server) {
-    server.close();
+    server.close(() => {
+      mongoose.connection.close();
+      logger.info("Server closed gracefully");
+    });
   }
 });

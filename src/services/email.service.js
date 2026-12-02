@@ -328,10 +328,80 @@ If you did not register for an account, please ignore this email.`;
   await sendEmail(to, subject, html, text);
 };
 
+
+
+
+// Send Customer Expiry Reminder Email
+const sendExpiryReminderEmail = async (customer, daysLeft) => {
+  const recipientName = resolveUserName(customer.fullName);
+  const appName = config.appName || "Nexora";
+
+  let reminderText = "";
+
+  if (daysLeft === 3) {
+    reminderText = "Your subscription will expire in 3 days.";
+  } else if (daysLeft === 2) {
+    reminderText = "Your subscription will expire in 2 days.";
+  } else if (daysLeft === 1) {
+    reminderText = "Your subscription will expire tomorrow.";
+  } else {
+    reminderText = "Your subscription expires today.";
+  }
+
+  const subject =
+    daysLeft === 0
+      ? `Final Reminder: Your Subscription Expires Today - ${appName}`
+      : `Subscription Expiry Reminder - ${appName}`;
+
+  const contentHtml = `
+    <h1 style="margin: 0 0 16px; font-size: 22px; color: #0f172a;">
+      Subscription Expiry Reminder
+    </h1>
+
+    <p style="font-size: 15px; line-height: 24px; color: #334155;">
+      Hello <strong>${recipientName}</strong>,
+    </p>
+
+    <p style="font-size: 15px; line-height: 24px; color: #475569;">
+      ${reminderText}
+    </p>
+
+    <p style="font-size: 15px; line-height: 24px; color: #475569;">
+      Your subscription expiry date is:
+      <strong>${new Date(customer.expiresAt).toLocaleDateString("en-GB", {
+        timeZone: "Asia/Dhaka",
+      })}</strong>
+    </p>
+
+    <p style="font-size: 15px; line-height: 24px; color: #475569;">
+      Please contact us to renew your subscription and continue enjoying our service.
+    </p>
+  `;
+
+  const html = renderEmailLayout({
+    previewText: reminderText,
+    headerCategory: "Subscription Reminder",
+    contentHtml,
+  });
+
+  const text = `Hello ${recipientName},
+
+${reminderText}
+
+Your subscription expiry date is ${new Date(
+    customer.expiresAt
+  ).toLocaleDateString("en-GB", { timeZone: "Asia/Dhaka" })}.
+
+Please contact us to renew your subscription.`;
+
+  await sendEmail(customer.email, subject, html, text);
+};
+
 module.exports = {
   transport,
   sendEmail,
   sendResetPasswordEmail,
   sendVerificationEmail,
   sendEmailVerification,
+  sendExpiryReminderEmail
 };

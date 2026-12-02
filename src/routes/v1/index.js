@@ -1,11 +1,13 @@
+
 const express = require("express");
 const config = require("../../config/config");
+
 const authRoute = require("./auth.routes");
 const userRoute = require("./user.routes");
 const docsRoute = require("./docs.routes");
 const customerRoute = require("./customer.routes");
-
-
+const renewalRoute = require("./renewal.routes");
+const expiryReminderRoute = require("./expiryReminder.routes");
 
 const router = express.Router();
 
@@ -18,19 +20,24 @@ const defaultRoutes = [
     path: "/users",
     route: userRoute,
   },
-
   {
     path: "/customer",
     route: customerRoute,
   },
-
+  {
+    path: "/renewal",
+    route: renewalRoute,
+  },
 ];
 
 const devRoutes = [
-  // routes available only in development mode
   {
     path: "/docs",
     route: docsRoute,
+  },
+   {
+    path: "/expiry-reminder",
+    route: expiryReminderRoute,
   },
 ];
 
@@ -38,7 +45,6 @@ defaultRoutes.forEach((route) => {
   router.use(route.path, route.route);
 });
 
-/* istanbul ignore next */
 if (config.env === "development") {
   devRoutes.forEach((route) => {
     router.use(route.path, route.route);
